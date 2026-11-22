@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- 🔔 ১১ নভে ২০২৬: নোটিফিকেশন Chrome-এর নামে না এসে "Working Desk" অ্যাপের নামে আসে (TWA notification delegation) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 🛡️ v1.7 (২২ নভে ২০২৬): সবসময়-চালু SMS পাহারা — ফোন অ্যাপকে ঘুম পাড়াতে পারে না -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:allowBackup="false"
@@ -66,6 +69,15 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".GuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Forwards the owner's own bank SMS to the owner's server instantly" />
+        </service>
 
         <receiver
             android:name=".BootReceiver"

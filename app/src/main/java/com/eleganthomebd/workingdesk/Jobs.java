@@ -45,6 +45,7 @@ public final class Jobs {
         // 🔁 v1.4: every 15 min re-check the last 24 h of SMS — anything the phone failed to send goes now
         wm.enqueueUniquePeriodicWork("sweep", ExistingPeriodicWorkPolicy.KEEP,
                 new PeriodicWorkRequest.Builder(SweepWorker.class, 15, TimeUnit.MINUTES).setConstraints(net()).build());
+        GuardService.start(c);   // 🛡️ v1.7: সবসময়-চালু পাহারা
         sweepNow(c);
         if (!Store.p(c).getBoolean("backfill_done", false)) {
             wm.enqueueUniqueWork("backfill", ExistingWorkPolicy.KEEP,
@@ -93,6 +94,7 @@ public final class Jobs {
         public SweepWorker(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
 
         @NonNull @Override public Result doWork() {
+            GuardService.start(getApplicationContext());   // পাহারা বন্ধ হয়ে থাকলে আবার চালু
             int[] r = flush(getApplicationContext(), 8 * 60 * 1000L);
             return r[1] > 0 && getRunAttemptCount() < 10 ? Result.retry() : Result.success();
         }
