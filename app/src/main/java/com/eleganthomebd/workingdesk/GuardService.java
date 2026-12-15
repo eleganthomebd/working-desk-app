@@ -29,7 +29,7 @@ import java.util.TimeZone;
  *  • swiped from recents / killed → a watchdog alarm brings it back in seconds
  */
 public class GuardService extends Service {
-    static final String CH = "guard_clock";
+    static final String CH = "guard_clock2";
     private static final int ID = 7;
     private static final long HB_EVERY = 10 * 60 * 1000L;
     private HandlerThread th;
@@ -117,13 +117,16 @@ public class GuardService extends Service {
     private Notification build() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26 && nm != null && nm.getNotificationChannel(CH) == null) {
-            NotificationChannel ch = new NotificationChannel(CH, "SMS পাহারা (লক স্ক্রিনের ঘড়ি)", NotificationManager.IMPORTANCE_LOW);
+            // v1.9 (১৫ ডিসে): LOW = "silent" — Android/HiOS silent নোটিফিকেশন লক স্ক্রিনে লুকায়। DEFAULT কিন্তু শব্দ/ভাইব্রেশন ছাড়া।
+            NotificationChannel ch = new NotificationChannel(CH, "SMS পাহারা (লক স্ক্রিনের ঘড়ি)", NotificationManager.IMPORTANCE_DEFAULT);
             ch.setShowBadge(false);
             ch.setSound(null, null);
             ch.enableVibration(false);
             ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(ch);
-            try { nm.deleteNotificationChannel("guard"); } catch (Exception ignored) { }   // v1.7-এর পুরনো চুপ চ্যানেল
+            for (String old : new String[]{"guard", "guard_clock"}) {   // পুরনো চুপ চ্যানেল
+                try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
+            }
         }
         long now = System.currentTimeMillis();
         long last = Store.p(this).getLong("last_srv", 0);
@@ -146,6 +149,9 @@ public class GuardService extends Service {
          .setShowWhen(false)
          .setVisibility(Notification.VISIBILITY_PUBLIC)
          .setCategory(Notification.CATEGORY_SERVICE)
+         .setPriority(Notification.PRIORITY_DEFAULT)
+         .setSound(null)
+         .setVibrate(null)
          .setContentIntent(pi);
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
