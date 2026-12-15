@@ -105,6 +105,13 @@ public class SetupActivity extends Activity {
             openAppInfo();
         }), full());
 
+        // ── ধাপ ৫: Tecno Auto-start + recents-এ লক (v1.8) ──
+        step(box, "৫. Auto-start চালু আর অ্যাপ লক (Tecno)");
+        box.addView(text("ক) নিচের বোতাম চাপুন > Working Desk-এর সুইচ চালু করুন\n"
+                + "খ) Recent apps খুলে Working Desk কার্ডটা নিচে টানুন (বা ⋮ > Lock) — 🔒 দেখা যাবে\n"
+                + "গ) Phone Master > Power saving / Auto clean থেকে Working Desk বাদ দিন", 13, false, C_SUB));
+        box.addView(button("Auto-start সেটিং খুলুন", "#7C3AED", v -> openAutoStart()), full());
+
         // ── অবস্থা ──
         TextView st = text("অবস্থা", 15, true, C_TEXT); st.setPadding(0, dp(20), 0, dp(4));
         box.addView(st);
@@ -137,6 +144,33 @@ public class SetupActivity extends Activity {
         super.onRequestPermissionsResult(r, perms, res);
         toast(MainActivity.smsOk(this) ? "অনুমতি পাওয়া গেছে ✅" : "অনুমতি আটকে গেছে — নিচের লেখা দেখে Settings থেকে দিন");
         refresh();
+    }
+
+    /** Tecno / Infinix (HiOS) আর অন্য কিছু ফোনের Auto-start পাতা — না পেলে অ্যাপের Settings পাতা। */
+    private void openAutoStart() {
+        String[][] cands = {
+            {"com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"},
+            {"com.transsion.phonemaster", "com.cyin.himgr.applicationmanager.view.activities.AppAutoStartActivity"},
+            {"com.transsion.phonemanager", "com.itel.autobootmanager.activity.AutoBootMgrActivity"},
+            {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+            {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+            {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}
+        };
+        for (String[] x : cands) {
+            try {
+                Intent i = new Intent().setClassName(x[0], x[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (getPackageManager().resolveActivity(i, 0) == null) continue;
+                startActivity(i);
+                return;
+            } catch (Exception ignored) { }
+        }
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage("com.transsion.phonemaster");
+            if (i != null) { startActivity(i); toast("Phone Master খুলেছে — Auto-start / App launch-এ Working Desk চালু করুন"); return; }
+        } catch (Exception ignored) { }
+        toast("Auto-start পাতা পাওয়া যায়নি — অ্যাপের Settings খুলছি, Battery > No restrictions দিন");
+        openAppInfo();
     }
 
     private void openAppInfo() {

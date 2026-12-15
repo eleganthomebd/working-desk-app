@@ -51,6 +51,7 @@ final class Sms {
             try (OutputStream o = h.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
             int code = h.getResponseCode();
             drain(h);
+            if (code >= 200 && code < 300) Store.p(c).edit().putLong("last_srv", System.currentTimeMillis()).apply();
             return code;
         } catch (Exception e) {
             return -1;
@@ -60,15 +61,22 @@ final class Sms {
     /** "I'm alive" ping (server shows a warning when the phone goes quiet). */
     static int heartbeat(Context c) {
         try {
-            HttpURLConnection h = (HttpURLConnection) new URL(Store.endpoint(c) + "?hb=1&via=app&perm=" + (permOk(c) ? 1 : 0) + "&ver=" + Updater.current(c) + "&pend=" + Store.p(c).getInt("pend", 0) + "&k=" + enc(Store.key(c))).openConnection();
+            HttpURLConnection h = (HttpURLConnection) new URL(Store.endpoint(c) + "?hb=1&via=app&perm=" + (permOk(c) ? 1 : 0) + "&ver=" + Updater.current(c) + "&pend=" + Store.p(c).getInt("pend", 0) + "&bo=" + (batteryFree(c) ? 1 : 0) + "&k=" + enc(Store.key(c))).openConnection();
             h.setConnectTimeout(20000);
             h.setReadTimeout(20000);
             int code = h.getResponseCode();
             drain(h);
+            if (code >= 200 && code < 300) Store.p(c).edit().putLong("last_srv", System.currentTimeMillis()).apply();
             return code;
         } catch (Exception e) {
             return -1;
         }
+    }
+
+    /** true = phone's battery saver can't hold this app back (v1.8 reports it to the server). */
+    static boolean batteryFree(Context c) {
+        try { return ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()); }
+        catch (Exception e) { return false; }
     }
 
     static boolean permOk(Context c) {

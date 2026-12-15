@@ -37,12 +37,34 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
             return;
         }
+        if (askBattery()) return;
         openDesk(getIntent());
+    }
+
+    /**
+     * ⏰ v1.8 (15 Dec 2026): ব্যাটারি সীমা চালু থাকলে ফোন অ্যাপকে ঘুম পাড়ায় — বন্ধ না হওয়া পর্যন্ত
+     * প্রতি ৬ ঘণ্টায় একবার অ্যাপ খুললে Android-এর নিজের "Allow" প্রশ্নটা আসে, তারপর ডেস্ক খোলে।
+     */
+    private boolean askBattery() {
+        if (Sms.batteryFree(this)) return false;
+        long last = Store.p(this).getLong("bat_asked", 0);
+        if (System.currentTimeMillis() - last < 6 * 3600 * 1000L) return false;
+        Store.p(this).edit().putLong("bat_asked", System.currentTimeMillis()).apply();
+        try {
+            startActivityForResult(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())), 8);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    @Override protected void onActivityResult(int code, int res, Intent data) {
+        super.onActivityResult(code, res, data);
+        if (code == 8) { Jobs.ensure(this); if (!launched) openDesk(getIntent()); }
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (code == 7 && !launched) openDesk(getIntent());
+        if (code == 7 && !launched) { if (askBattery()) return; openDesk(getIntent()); }
     }
 
     /** Opens the desk — the exact page if a foysal. link brought us here. */

@@ -11,6 +11,10 @@
     <!-- 🛡️ v1.7 (২২ নভে ২০২৬): সবসময়-চালু SMS পাহারা — ফোন অ্যাপকে ঘুম পাড়াতে পারে না -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- ⏰ v1.8 (১৫ ডিসে ২০২৬): প্রতি ১০ মিনিটের অ্যালার্ম পাহারাদার — ঘুমের মধ্যেও অ্যাপ জাগে -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="false"
@@ -43,9 +47,10 @@
             android:exported="true"
             android:label="SMS সেটআপ" />
 
-        <!-- Chrome foysal.eleganthomebd.com-এর পুশ এই অ্যাপকে দেয় — অ্যাপের নাম/আইকনে দেখায়, Chrome-এর "Possible spam" লেবেল ছাড়া -->
+        <!-- Chrome foysal.eleganthomebd.com-এর পুশ এই অ্যাপকে দেয় — অ্যাপের নাম/আইকনে দেখায়, Chrome-এর "Possible spam" লেবেল ছাড়া
+             v1.8: প্রতিটা পুশ এলে অ্যাপ জেগে ওঠে (WakeService) আর জমে থাকা SMS সাথে সাথে পাঠায় -->
         <service
-            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
+            android:name=".WakeService"
             android:enabled="true"
             android:exported="true">
             <meta-data
@@ -85,7 +90,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".Watchdog"
+            android:exported="false" />
     </application>
 </manifest>

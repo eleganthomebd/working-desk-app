@@ -46,6 +46,7 @@ public final class Jobs {
         wm.enqueueUniquePeriodicWork("sweep", ExistingPeriodicWorkPolicy.KEEP,
                 new PeriodicWorkRequest.Builder(SweepWorker.class, 15, TimeUnit.MINUTES).setConstraints(net()).build());
         GuardService.start(c);   // 🛡️ v1.7: সবসময়-চালু পাহারা
+        Watchdog.schedule(c, Watchdog.EVERY);   // ⏰ v1.8: প্রতি ১০ মিনিটের অ্যালার্ম পাহারাদার
         sweepNow(c);
         if (!Store.p(c).getBoolean("backfill_done", false)) {
             wm.enqueueUniqueWork("backfill", ExistingWorkPolicy.KEEP,
@@ -90,6 +91,15 @@ public final class Jobs {
         return new int[]{sent, left};
     }
 
+    /** Heartbeat + status (used by the guard, the watchdog alarm, a push wake-up and the 30-min worker). */
+    static int beat(Context c) {
+        if (!Store.configured(c)) return 0;
+        int code = Sms.heartbeat(c);
+        if (code >= 200 && code < 300) Store.status(c, "last_hb", "সার্ভার সংযোগ ঠিক আছে");
+        else Store.status(c, "last_err", "সার্ভারে সাড়া যায়নি (" + code + ")");
+        return code;
+    }
+
     public static class SweepWorker extends Worker {
         public SweepWorker(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
 
@@ -120,11 +130,11 @@ public final class Jobs {
         @NonNull @Override public Result doWork() {
             Context c = getApplicationContext();
             if (!Store.configured(c)) return Result.success();
+            GuardService.start(c);
+            Watchdog.schedule(c, Watchdog.EVERY);
             flush(c, 3 * 60 * 1000L);
-            int code = Sms.heartbeat(c);
+            beat(c);
             Updater.check(c);
-            if (code >= 200 && code < 300) Store.status(c, "last_hb", "সার্ভার সংযোগ ঠিক আছে");
-            else Store.status(c, "last_err", "সার্ভারে সাড়া যায়নি (" + code + ")");
             return Result.success();
         }
     }
